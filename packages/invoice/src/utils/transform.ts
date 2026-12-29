@@ -4,13 +4,42 @@ interface CustomerData {
   addressLine1?: string | null;
   addressLine2?: string | null;
   city?: string | null;
+  state?: string | null;
   zip?: string | null;
   country?: string | null;
+  countryCode?: string | null;
   email?: string | null;
   phone?: string | null;
   website?: string | null;
   vatNumber?: string | null;
 }
+
+const US_COUNTRY_NAMES = [
+  "united states",
+  "united states of america",
+  "usa",
+  "us",
+];
+
+const isUSAddress = ({ countryCode, country }: CustomerData) => {
+  const code = countryCode?.trim();
+  return code
+    ? code.toUpperCase() === "US"
+    : US_COUNTRY_NAMES.includes((country ?? "").trim().toLowerCase());
+};
+
+const formatCityLine = (customer: CustomerData) => {
+  const { city, state, zip } = customer;
+
+  if (isUSAddress(customer)) {
+    // City, ST 12345
+    const stateZip = [state, zip].filter(Boolean).join(" ");
+    return [city, stateZip].filter(Boolean).join(", ");
+  }
+
+  // 12345 City
+  return [zip, city].filter(Boolean).join(" ");
+};
 
 export const transformCustomerToContent = (customer?: CustomerData | null) => {
   if (!customer) return null;
@@ -43,15 +72,12 @@ export const transformCustomerToContent = (customer?: CustomerData | null) => {
     });
   }
 
-  if (customer.zip || customer.city) {
+  const cityLine = formatCityLine(customer);
+
+  if (cityLine) {
     content.push({
       type: "paragraph",
-      content: [
-        {
-          text: `${customer.zip || ""} ${customer.city || ""}`.trim(),
-          type: "text",
-        },
-      ],
+      content: [{ text: cityLine, type: "text" }],
     });
   }
 
